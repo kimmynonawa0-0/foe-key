@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useTheme, type ThemeChoice } from '../lib/theme'
 
 const choices: { value: ThemeChoice; label: string }[] = [
@@ -30,20 +31,12 @@ export function UsPage() {
 
       <section className="rounded-card bg-surface p-4 shadow-sm">
         <p className="mb-2 text-sm font-semibold">Theme</p>
-        <div className="flex gap-2">
-          {choices.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setChoice(c.value)}
-              className={`flex-1 rounded-full py-2 text-sm font-medium transition ${
-                choice === c.value ? 'bg-primary text-on-primary' : 'bg-bg text-ink-soft'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={choices}
+          value={choice}
+          onChange={setChoice}
+          aria-label="Theme"
+        />
       </section>
 
       <section className="rounded-card bg-surface p-4 text-sm text-ink-soft shadow-sm">
