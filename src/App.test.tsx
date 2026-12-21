@@ -2,14 +2,16 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from './App'
 
-describe('App', () => {
-  it('renders the app name', () => {
+describe('App shell', () => {
+  it('shows the brand', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'foe-key' })).toBeInTheDocument()
+    expect(screen.getByText('foe-key')).toBeInTheDocument()
   })
 
-  it('renders the tagline', () => {
+  it('shows the three main tabs', () => {
     render(<App />)
-    expect(screen.getByText(/a private little home for two/i)).toBeInTheDocument()
+    for (const tab of ['Home', 'Wall', 'Us']) {
+      expect(screen.getByRole('link', { name: tab })).toBeInTheDocument()
+    }
   })
 })

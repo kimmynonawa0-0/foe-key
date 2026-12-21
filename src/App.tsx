@@ -1,15 +1,20 @@
-function App() {
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './app/Layout'
+import { HomePage } from './pages/HomePage'
+import { UsPage } from './pages/UsPage'
+import { WallPage } from './pages/WallPage'
+
+export default function App() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg px-6 text-ink">
-      <h1 className="text-3xl font-bold tracking-tight">foe-key</h1>
-      <p className="rounded-card bg-surface p-4 text-center text-ink-soft shadow-sm">
-        A private little home for two — rooms to share across the distance.
-      </p>
-      <p className="text-sm text-ink-soft">
-        Day/Night tokens are live. Rooms ship in the next commits.
-      </p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="wall" element={<WallPage />} />
+          <Route path="us" element={<UsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
-
-export default App
