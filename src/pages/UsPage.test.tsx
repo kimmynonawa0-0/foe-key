@@ -15,6 +15,23 @@ vi.mock('../lib/supabase', () => ({
   getSupabase: () => ({ auth: { signOut } }),
 }))
 
+vi.mock('../lib/useMySpace', () => ({
+  useMySpace: () => ({
+    space: {
+      space: {
+        id: 'space-1',
+        name: 'Our Space',
+        invite_code: 'AB3CDK',
+        anniversary_date: null,
+        next_meetup_at: null,
+      },
+      members: [{ user_id: 'user-1', display_name: 'Me', avatar_emoji: '🐱' }],
+    },
+    loading: false,
+    error: null,
+  }),
+}))
+
 function renderUs() {
   return render(
     <MemoryRouter>

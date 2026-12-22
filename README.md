@@ -43,10 +43,11 @@ npm run dev
 ## Supabase setup
 
 1. Create a project at <https://supabase.com/dashboard>.
-2. Open the SQL editor and run `supabase/migrations/0001_init.sql`.
-   This creates `profiles`, `spaces`, `space_members`, the `join_space()`
-   invite flow, and row level security so only the two members of a space
-   can read its data.
+2. Open the SQL editor and run every file in `supabase/migrations/` in order
+   (`0001_init.sql`, then `0002_space_creator_membership.sql`). This creates
+   `profiles`, `spaces`, `space_members`, the `join_space()` invite flow, the
+   creator-membership trigger, and row level security so only the two members
+   of a space can read its data.
 3. Copy **Project Settings → API** values into `.env.local`:
 
    ```
@@ -66,11 +67,12 @@ install flow, camera, and microphone.
 
 ## Roadmap
 
-- [ ] Auth + pairing by invite code + presence (Day 1)
+- [x] Auth + pairing by invite code + presence (Day 1)
+- [ ] Editable profile, dates, and meetup countdown (Day 2 polish)
 - [ ] Photobooth room: upload & decorate, then synced live capture (Days 3–5)
 - [ ] Walkie room: voice notes, time capsules, daily prompt (Days 6–7)
-- [ ] Shared wall, countdown, heartbeat ping (Day 8)
-- [ ] Stretch: live push-to-talk over WebRTC
+- [ ] Shared wall, heartbeat ping (Day 8)
+- [ ] Stretch: live push-to-talk over WebRTC, web push notifications
 
 ## Commit convention
 

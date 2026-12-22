@@ -27,6 +27,10 @@ vi.mock('./lib/useMySpace', () => ({
   }),
 }))
 
+vi.mock('./lib/presence', () => ({
+  usePresence: () => ({ online: false, room: null, lastSeen: null }),
+}))
+
 describe('App shell', () => {
   it('shows the brand', () => {
     render(<App />)

@@ -3,6 +3,7 @@ import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useSession } from '../lib/session'
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase'
+import { useMySpace } from '../lib/useMySpace'
 import { useTheme, type ThemeChoice } from '../lib/theme'
 
 const choices: { value: ThemeChoice; label: string }[] = [
@@ -14,7 +15,11 @@ const choices: { value: ThemeChoice; label: string }[] = [
 export function UsPage() {
   const { choice, setChoice } = useTheme()
   const { user } = useSession()
+  const { space } = useMySpace(user)
   const [signingOut, setSigningOut] = useState(false)
+
+  const me = space?.members.find((member) => member.user_id === user?.id) ?? null
+  const partner = space?.members.find((member) => member.user_id !== user?.id) ?? null
 
   async function handleSignOut() {
     if (!isSupabaseConfigured) return
@@ -34,15 +39,19 @@ export function UsPage() {
       <section className="flex items-center gap-3 rounded-card bg-surface p-4 shadow-sm">
         <span className="flex -space-x-2">
           <span className="grid size-10 place-items-center rounded-full border-2 border-surface bg-blush">
-            🐱
+            {me?.avatar_emoji ?? '🐱'}
           </span>
           <span className="grid size-10 place-items-center rounded-full border-2 border-surface bg-butter">
-            🐻
+            {partner?.avatar_emoji ?? '🐻'}
           </span>
         </span>
         <div>
-          <p className="font-semibold">You two</p>
-          <p className="text-xs text-ink-soft">Together since — set after pairing</p>
+          <p className="font-semibold">{partner?.display_name || 'You two'}</p>
+          <p className="text-xs text-ink-soft">
+            {space?.space.anniversary_date
+              ? `together since ${space.space.anniversary_date}`
+              : 'Together since — set after pairing'}
+          </p>
         </div>
       </section>
 
