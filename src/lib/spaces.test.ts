@@ -1,14 +1,14 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import { getSupabase } from './supabase'
-import { fetchMySpace } from './spaces'
+import { createSpace, fetchMySpace, joinSpace, mapJoinError } from './spaces'
 
 vi.mock('./supabase', () => ({
   isSupabaseConfigured: true,
   getSupabase: vi.fn(),
 }))
 
-type QueryResult = { data: unknown; error: { message: string } | null }
+type QueryResult = { data: unknown; error: { message: string; code?: string } | null }
 
 /** Builds a chainable supabase mock whose per-table queries resolve in order. */
 function makeClient(tables: Record<string, QueryResult[]>) {
@@ -22,7 +22,9 @@ function makeClient(tables: Record<string, QueryResult[]>) {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       limit: vi.fn().mockReturnThis(),
+      insert: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn(() => result),
+      single: vi.fn(() => result),
       then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve),
     }
     return chain
@@ -84,5 +86,66 @@ describe('fetchMySpace', () => {
       makeClient({ space_members: [{ data: null, error: { message: 'boom' } }] }),
     )
     await expect(fetchMySpace(user)).rejects.toThrow('boom')
+  })
+})
+
+describe('createSpace', () => {
+  it('retries invite code collisions and returns the created space', async () => {
+    vi.mocked(getSupabase).mockReturnValue(
+      makeClient({
+        spaces: [
+          { data: null, error: { message: 'duplicate key', code: '23505' } },
+          {
+            data: {
+              id: 'space-9',
+              name: 'Our Space',
+              invite_code: 'AB3CDK',
+              anniversary_date: null,
+              next_meetup_at: null,
+            },
+            error: null,
+          },
+        ],
+      }),
+    )
+    const space = await createSpace(user)
+    expect(space.id).toBe('space-9')
+    expect(space.invite_code).toMatch(/^[A-Z2-9]{6}$/)
+  })
+
+  it('gives up after repeated collisions', async () => {
+    const collisions = Array.from({ length: 5 }, () => ({
+      data: null,
+      error: { message: 'duplicate key', code: '23505' },
+    }))
+    vi.mocked(getSupabase).mockReturnValue(makeClient({ spaces: collisions }))
+    await expect(createSpace(user)).rejects.toThrow(/unique invite code/i)
+  })
+})
+
+describe('joinSpace', () => {
+  it('normalizes the code before calling the rpc', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: null })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+    await joinSpace(' ab3-k9x ')
+    expect(rpc).toHaveBeenCalledWith('join_space', { input_code: 'AB3K9X' })
+  })
+
+  it('maps database errors to friendly messages', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: 'Invite code not found or expired' },
+    })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+    await expect(joinSpace('nope12')).rejects.toThrow(/expired|fresh/i)
+  })
+})
+
+describe('mapJoinError', () => {
+  it('maps each known database case', () => {
+    expect(mapJoinError('Invite code not found or expired')).toMatch(/expired/i)
+    expect(mapJoinError('This space is already full')).toMatch(/full/i)
+    expect(mapJoinError('not found')).toMatch(/couldn't find/i)
+    expect(mapJoinError('mystery')).toBe('mystery')
   })
 })
