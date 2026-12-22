@@ -1,4 +1,8 @@
+import { useState } from 'react'
+import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
+import { useSession } from '../lib/session'
+import { getSupabase, isSupabaseConfigured } from '../lib/supabase'
 import { useTheme, type ThemeChoice } from '../lib/theme'
 
 const choices: { value: ThemeChoice; label: string }[] = [
@@ -9,6 +13,19 @@ const choices: { value: ThemeChoice; label: string }[] = [
 
 export function UsPage() {
   const { choice, setChoice } = useTheme()
+  const { user } = useSession()
+  const [signingOut, setSigningOut] = useState(false)
+
+  async function handleSignOut() {
+    if (!isSupabaseConfigured) return
+    setSigningOut(true)
+    try {
+      // The session provider reacts by routing back to /auth.
+      await getSupabase().auth.signOut()
+    } finally {
+      setSigningOut(false)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -27,6 +44,22 @@ export function UsPage() {
           <p className="font-semibold">You two</p>
           <p className="text-xs text-ink-soft">Together since — set after pairing</p>
         </div>
+      </section>
+
+      <section className="rounded-card bg-surface p-4 shadow-sm">
+        <p className="mb-2 text-sm font-semibold">Account</p>
+        {isSupabaseConfigured ? (
+          <div className="flex items-center justify-between gap-3">
+            <p className="truncate text-sm text-ink-soft">{user?.email ?? 'not signed in'}</p>
+            <Button variant="soft" size="sm" loading={signingOut} onClick={handleSignOut}>
+              Sign out
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-ink-soft">
+            Supabase is not configured yet — copy .env.example to .env.local to enable accounts.
+          </p>
+        )}
       </section>
 
       <section className="rounded-card bg-surface p-4 shadow-sm">
