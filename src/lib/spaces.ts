@@ -1,0 +1,70 @@
+import type { User } from '@supabase/supabase-js'
+import { getSupabase } from './supabase'
+
+export type SpaceRecord = {
+  id: string
+  name: string
+  invite_code: string
+  anniversary_date: string | null
+  next_meetup_at: string | null
+}
+
+export type SpaceMemberRecord = {
+  user_id: string
+  display_name: string
+  avatar_emoji: string
+}
+
+export type MySpace = {
+  space: SpaceRecord
+  members: SpaceMemberRecord[]
+}
+
+/**
+ * Loads the signed-in user's space and its members, or null when they have
+ * not paired yet. Row level security guarantees only own/partner rows.
+ */
+export async function fetchMySpace(user: User): Promise<MySpace | null> {
+  const supabase = getSupabase()
+
+  const membershipResult = await supabase
+    .from('space_members')
+    .select('space_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (membershipResult.error) throw new Error(membershipResult.error.message)
+  const membership = membershipResult.data as { space_id: string } | null
+  if (!membership) return null
+
+  const spaceResult = await supabase
+    .from('spaces')
+    .select('id, name, invite_code, anniversary_date, next_meetup_at')
+    .eq('id', membership.space_id)
+    .maybeSingle()
+
+  if (spaceResult.error) throw new Error(spaceResult.error.message)
+  const space = spaceResult.data as SpaceRecord | null
+  if (!space) return null
+
+  const membersResult = await supabase
+    .from('space_members')
+    .select('user_id, profiles(display_name, avatar_emoji)')
+    .eq('space_id', space.id)
+
+  if (membersResult.error) throw new Error(membersResult.error.message)
+
+  const memberRows = (membersResult.data ?? []) as unknown as {
+    user_id: string
+    profiles: { display_name: string; avatar_emoji: string } | null
+  }[]
+
+  const members: SpaceMemberRecord[] = memberRows.map((row) => ({
+    user_id: row.user_id,
+    display_name: row.profiles?.display_name ?? '',
+    avatar_emoji: row.profiles?.avatar_emoji ?? '💌',
+  }))
+
+  return { space, members }
+}
