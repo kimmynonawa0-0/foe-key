@@ -1,5 +1,4 @@
 import { KeyRound, Copy } from 'lucide-react'
-import type { User } from '@supabase/supabase-js'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { useSession } from '../../lib/session'
@@ -16,11 +15,11 @@ export function CreateSpacePage() {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleCreate(currentUser: User) {
+  async function handleCreate() {
     setCreating(true)
     setError(null)
     try {
-      setSpace(await createSpace(currentUser))
+      setSpace(await createSpace())
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the space. Please try again.')
     } finally {
@@ -49,13 +48,7 @@ export function CreateSpacePage() {
             {error}
           </p>
         ) : null}
-        <Button
-          loading={creating}
-          disabled={!user}
-          onClick={() => {
-            if (user) void handleCreate(user)
-          }}
-        >
+        <Button loading={creating} disabled={!user} onClick={() => void handleCreate()}>
           <KeyRound className="size-4" aria-hidden />
           Create our space
         </Button>

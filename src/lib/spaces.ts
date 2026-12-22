@@ -71,29 +71,33 @@ export async function fetchMySpace(user: User): Promise<MySpace | null> {
 }
 
 /**
- * Creates a space owned by the signed-in user. The database trigger from
- * migration 0002 enrolls the creator as the first member.
- * Retries on the rare invite-code collision before giving up.
+ * Creates a space for the signed-in user through the create_space() database
+ * function (migration 0003), which inserts the space and the creator's
+ * membership atomically — the client-side insert path tripped over the
+ * spaces SELECT policy during RETURNING. Retries rare invite-code collisions.
  */
-export async function createSpace(user: User): Promise<SpaceRecord> {
+export async function createSpace(): Promise<SpaceRecord> {
   const supabase = getSupabase()
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const inviteCode = generateInviteCode()
-    const result = await supabase
-      .from('spaces')
-      .insert({ invite_code: inviteCode, created_by: user.id })
-      .select('id, name, invite_code, anniversary_date, next_meetup_at')
-      .single()
+    const result = await supabase.rpc('create_space', { input_code: inviteCode })
 
     if (result.error) {
       if (result.error.code === '23505') continue
-      throw new Error(result.error.message)
+      throw new Error(mapCreateError(result.error.message))
     }
     return result.data as SpaceRecord
   }
 
   throw new Error('Could not generate a unique invite code — please try again.')
+}
+
+export function mapCreateError(message: string): string {
+  if (/already in a space/i.test(message)) {
+    return "You're already in a space — head back home. 💞"
+  }
+  return message
 }
 
 /** Joins a partner's space using the join_space() database function. */

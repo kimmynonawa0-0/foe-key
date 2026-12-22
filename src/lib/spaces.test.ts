@@ -1,7 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import { getSupabase } from './supabase'
-import { createSpace, fetchMySpace, joinSpace, mapJoinError } from './spaces'
+import { createSpace, fetchMySpace, joinSpace, mapCreateError, mapJoinError } from './spaces'
 
 vi.mock('./supabase', () => ({
   isSupabaseConfigured: true,
@@ -90,36 +90,57 @@ describe('fetchMySpace', () => {
 })
 
 describe('createSpace', () => {
+  const fakeSpace = {
+    id: 'space-9',
+    name: 'Our Space',
+    invite_code: 'AB3CDK',
+    anniversary_date: null,
+    next_meetup_at: null,
+  }
+
   it('retries invite code collisions and returns the created space', async () => {
-    vi.mocked(getSupabase).mockReturnValue(
-      makeClient({
-        spaces: [
-          { data: null, error: { message: 'duplicate key', code: '23505' } },
-          {
-            data: {
-              id: 'space-9',
-              name: 'Our Space',
-              invite_code: 'AB3CDK',
-              anniversary_date: null,
-              next_meetup_at: null,
-            },
-            error: null,
-          },
-        ],
-      }),
-    )
-    const space = await createSpace(user)
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: null, error: { message: 'duplicate key', code: '23505' } })
+      .mockResolvedValueOnce({ data: fakeSpace, error: null })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+
+    const space = await createSpace()
+
     expect(space.id).toBe('space-9')
     expect(space.invite_code).toMatch(/^[A-Z2-9]{6}$/)
+    expect(rpc).toHaveBeenCalledTimes(2)
+    expect(rpc).toHaveBeenNthCalledWith(1, 'create_space', {
+      input_code: expect.stringMatching(/^[A-Z2-9]{6}$/),
+    })
   })
 
   it('gives up after repeated collisions', async () => {
-    const collisions = Array.from({ length: 5 }, () => ({
+    const rpc = vi.fn().mockResolvedValue({
       data: null,
       error: { message: 'duplicate key', code: '23505' },
-    }))
-    vi.mocked(getSupabase).mockReturnValue(makeClient({ spaces: collisions }))
-    await expect(createSpace(user)).rejects.toThrow(/unique invite code/i)
+    })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+
+    await expect(createSpace()).rejects.toThrow(/unique invite code/i)
+    expect(rpc).toHaveBeenCalledTimes(5)
+  })
+
+  it('maps already-in-a-space errors to a friendly message', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: 'You are already in a space' },
+    })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+
+    await expect(createSpace()).rejects.toThrow(/already in a space/i)
+  })
+})
+
+describe('mapCreateError', () => {
+  it('maps known cases and passes unknown messages through', () => {
+    expect(mapCreateError('You are already in a space')).toMatch(/already in a space/i)
+    expect(mapCreateError('mystery')).toBe('mystery')
   })
 })
 
