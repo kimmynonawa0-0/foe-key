@@ -37,21 +37,36 @@ function renderGate() {
 describe('RequireSpace', () => {
   it('shows a loading state while the space resolves', () => {
     vi.mocked(useSession).mockReturnValue({ user: fakeUser, loading: false })
-    vi.mocked(useMySpace).mockReturnValue({ space: null, loading: true, error: null })
+    vi.mocked(useMySpace).mockReturnValue({
+      space: null,
+      loading: true,
+      error: null,
+      refresh: vi.fn(),
+    })
     renderGate()
     expect(screen.getByText(/looking for your space/i)).toBeInTheDocument()
   })
 
   it('redirects unpaired users to /pairing', () => {
     vi.mocked(useSession).mockReturnValue({ user: fakeUser, loading: false })
-    vi.mocked(useMySpace).mockReturnValue({ space: null, loading: false, error: null })
+    vi.mocked(useMySpace).mockReturnValue({
+      space: null,
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+    })
     renderGate()
     expect(screen.getByText('pairing page')).toBeInTheDocument()
   })
 
   it('renders child routes for paired users', () => {
     vi.mocked(useSession).mockReturnValue({ user: fakeUser, loading: false })
-    vi.mocked(useMySpace).mockReturnValue({ space: fakeSpace, loading: false, error: null })
+    vi.mocked(useMySpace).mockReturnValue({
+      space: fakeSpace,
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+    })
     renderGate()
     expect(screen.getByText('home page')).toBeInTheDocument()
   })

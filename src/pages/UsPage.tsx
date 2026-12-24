@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ProfileEditor } from '../components/ProfileEditor'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useSession } from '../lib/session'
@@ -15,7 +16,7 @@ const choices: { value: ThemeChoice; label: string }[] = [
 export function UsPage() {
   const { choice, setChoice } = useTheme()
   const { user } = useSession()
-  const { space } = useMySpace(user)
+  const { space, refresh } = useMySpace(user)
   const [signingOut, setSigningOut] = useState(false)
 
   const me = space?.members.find((member) => member.user_id === user?.id) ?? null
@@ -53,6 +54,16 @@ export function UsPage() {
               : 'Together since — set after pairing'}
           </p>
         </div>
+      </section>
+
+      <section className="rounded-card bg-surface p-4 shadow-sm">
+        <p className="mb-2 text-sm font-semibold">Your profile</p>
+        <ProfileEditor
+          userId={user?.id ?? null}
+          displayName={me?.display_name ?? ''}
+          avatarEmoji={me?.avatar_emoji ?? '🐱'}
+          onSaved={refresh}
+        />
       </section>
 
       <section className="rounded-card bg-surface p-4 shadow-sm">
