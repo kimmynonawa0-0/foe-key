@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DatesEditor } from '../components/DatesEditor'
 import { ProfileEditor } from '../components/ProfileEditor'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -92,9 +93,14 @@ export function UsPage() {
         />
       </section>
 
-      <section className="rounded-card bg-surface p-4 text-sm text-ink-soft shadow-sm">
-        <p className="mb-1 font-semibold text-ink">Dates & notifications</p>
-        <p>Anniversary, countdown, and push toggles arrive with pairing (Day 1).</p>
+      <section className="rounded-card bg-surface p-4 shadow-sm">
+        <p className="mb-2 text-sm font-semibold">Our dates</p>
+        <DatesEditor
+          spaceId={space?.space.id ?? null}
+          anniversaryDate={space?.space.anniversary_date ?? null}
+          nextMeetupAt={space?.space.next_meetup_at ?? null}
+          onSaved={refresh}
+        />
       </section>
     </div>
   )

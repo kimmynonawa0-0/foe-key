@@ -17,3 +17,35 @@ export function formatRelativeTime(timestamp: number): string {
   const days = Math.floor(hours / 24)
   return `${days}d ago`
 }
+
+/** Formats an ISO timestamp as a yyyy-mm-dd value for <input type="date">. */
+export function toDateInputValue(isoDate: string | null): string {
+  if (!isoDate) return ''
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => `${value}`.padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** Formats an ISO timestamp as a value for <input type="datetime-local">. */
+export function toDateTimeLocalValue(isoDate: string | null): string {
+  if (!isoDate) return ''
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => `${value}`.padStart(2, '0')
+  const datePart = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  const timePart = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${datePart}T${timePart}`
+}
+
+/** Validates a yyyy-mm-dd input value for a Postgres date column. */
+export function fromDateInputValue(value: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+}
+
+/** Converts a datetime-local input value into an ISO timestamp (null when blank). */
+export function fromDateTimeLocalInput(value: string): string | null {
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}

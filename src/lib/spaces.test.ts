@@ -1,7 +1,14 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import { getSupabase } from './supabase'
-import { createSpace, fetchMySpace, joinSpace, mapCreateError, mapJoinError } from './spaces'
+import {
+  createSpace,
+  fetchMySpace,
+  joinSpace,
+  mapCreateError,
+  mapJoinError,
+  updateSpaceDates,
+} from './spaces'
 
 vi.mock('./supabase', () => ({
   isSupabaseConfigured: true,
@@ -168,5 +175,32 @@ describe('mapJoinError', () => {
     expect(mapJoinError('This space is already full')).toMatch(/full/i)
     expect(mapJoinError('not found')).toMatch(/couldn't find/i)
     expect(mapJoinError('mystery')).toBe('mystery')
+  })
+})
+
+describe('updateSpaceDates', () => {
+  it('updates the space scoped by id', async () => {
+    const update = vi.fn().mockReturnThis()
+    const eq = vi.fn().mockResolvedValue({ error: null })
+    vi.mocked(getSupabase).mockReturnValue({
+      from: () => ({ update, eq }),
+    } as unknown as SupabaseClient)
+
+    await updateSpaceDates('space-1', { anniversary_date: '2020-06-01', next_meetup_at: null })
+
+    expect(update).toHaveBeenCalledWith({ anniversary_date: '2020-06-01', next_meetup_at: null })
+    expect(eq).toHaveBeenCalledWith('id', 'space-1')
+  })
+
+  it('surfaces database errors', async () => {
+    const update = vi.fn().mockReturnThis()
+    const eq = vi.fn().mockResolvedValue({ error: { message: 'nope' } })
+    vi.mocked(getSupabase).mockReturnValue({
+      from: () => ({ update, eq }),
+    } as unknown as SupabaseClient)
+
+    await expect(
+      updateSpaceDates('space-1', { anniversary_date: null, next_meetup_at: null }),
+    ).rejects.toThrow('nope')
   })
 })

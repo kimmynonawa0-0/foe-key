@@ -114,3 +114,15 @@ export function mapJoinError(message: string): string {
     return "We couldn't find a space with that code — check for typos?"
   return message
 }
+
+export type SpaceDatesUpdate = {
+  anniversary_date: string | null
+  next_meetup_at: string | null
+}
+
+/** Lets either member update the couple's dates (RLS: spaces members update). */
+export async function updateSpaceDates(spaceId: string, update: SpaceDatesUpdate): Promise<void> {
+  const supabase = getSupabase()
+  const { error } = await supabase.from('spaces').update(update).eq('id', spaceId)
+  if (error) throw new Error(error.message)
+}
