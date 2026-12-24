@@ -3,9 +3,9 @@
 A private little home for two — rooms to share across the distance.
 Built as an installable PWA (iOS + Android) for one long-distance couple.
 
-> **Status:** Day 0 foundation — scaffold, design tokens, PWA shell, test tooling,
-> Supabase client, and the initial database migration. Pairing, presence, and the
-> Photobooth / Walkie rooms come next.
+> **Status:** Day 2 — auth, pairing by invite code, live partner presence,
+> profile editing, date/countdown editing, live join detection, and invite code
+> rotation are in. Next up: the Photobooth and Walkie rooms.
 
 ## Stack
 
@@ -43,11 +43,16 @@ npm run dev
 ## Supabase setup
 
 1. Create a project at <https://supabase.com/dashboard>.
-2. Open the SQL editor and run every file in `supabase/migrations/` in order
-   (`0001_init.sql`, then `0002_space_creator_membership.sql`). This creates
-   `profiles`, `spaces`, `space_members`, the `join_space()` invite flow, the
-   creator-membership trigger, and row level security so only the two members
-   of a space can read its data.
+2. Open the SQL editor and run every file in `supabase/migrations/` in order:
+
+   | Migration                           | What it adds                                                                            |
+   | ----------------------------------- | --------------------------------------------------------------------------------------- |
+   | `0001_init.sql`                     | `profiles`, `spaces`, `space_members`, `join_space()`, triggers, and row level security |
+   | `0002_space_creator_membership.sql` | Creator auto-becomes the first member                                                   |
+   | `0003_create_space.sql`             | `create_space()` — atomic space + membership creation                                   |
+   | `0004_realtime_membership.sql`      | Adds `space_members` to the realtime publication (live join detection)                  |
+   | `0005_rotate_invite_code.sql`       | `rotate_invite_code()` — mint a fresh invite when one expires                           |
+
 3. Copy **Project Settings → API** values into `.env.local`:
 
    ```
@@ -68,7 +73,8 @@ install flow, camera, and microphone.
 ## Roadmap
 
 - [x] Auth + pairing by invite code + presence (Day 1)
-- [ ] Editable profile, dates, and meetup countdown (Day 2 polish)
+- [x] Profile editing, dates, and a real meetup countdown (Day 2)
+- [x] Live "partner joined" detection + invite code rotation (Day 2)
 - [ ] Photobooth room: upload & decorate, then synced live capture (Days 3–5)
 - [ ] Walkie room: voice notes, time capsules, daily prompt (Days 6–7)
 - [ ] Shared wall, heartbeat ping (Day 8)
