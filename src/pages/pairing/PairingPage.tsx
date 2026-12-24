@@ -15,7 +15,7 @@ const modeOptions = [
 
 export function PairingPage() {
   const { user } = useSession()
-  const { space, loading } = useMySpace(user)
+  const { space, loading, refresh } = useMySpace(user)
   const [mode, setMode] = useState<PairingMode>('create')
 
   if (loading) {
@@ -47,7 +47,7 @@ export function PairingPage() {
           onChange={setMode}
           aria-label="Create or join a space"
         />
-        {mode === 'create' ? <CreateSpacePage /> : <JoinSpacePage />}
+        {mode === 'create' ? <CreateSpacePage onPartnerJoined={refresh} /> : <JoinSpacePage />}
       </div>
     </main>
   )
