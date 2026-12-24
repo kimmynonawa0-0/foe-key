@@ -6,6 +6,7 @@ export type SpaceRecord = {
   id: string
   name: string
   invite_code: string
+  invite_expires_at?: string | null
   anniversary_date: string | null
   next_meetup_at: string | null
 }
@@ -98,6 +99,24 @@ export function mapCreateError(message: string): string {
     return "You're already in a space — head back home. 💞"
   }
   return message
+}
+
+/** Mints a fresh invite code (new value, 24h validity) for the member's space. */
+export async function rotateInviteCode(): Promise<SpaceRecord> {
+  const supabase = getSupabase()
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const inviteCode = generateInviteCode()
+    const result = await supabase.rpc('rotate_invite_code', { input_code: inviteCode })
+
+    if (result.error) {
+      if (result.error.code === '23505') continue
+      throw new Error(mapCreateError(result.error.message))
+    }
+    return result.data as SpaceRecord
+  }
+
+  throw new Error('Could not generate a unique invite code — please try again.')
 }
 
 /** Joins a partner's space using the join_space() database function. */

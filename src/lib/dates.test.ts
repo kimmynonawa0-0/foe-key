@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   daysUntil,
   formatRelativeTime,
+  formatTimeLeft,
   fromDateInputValue,
   fromDateTimeLocalInput,
   toDateInputValue,
@@ -31,6 +32,23 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(now - 5 * 60_000)).toBe('5m ago')
     expect(formatRelativeTime(now - 3 * 3_600_000)).toBe('3h ago')
     expect(formatRelativeTime(now - 2 * 86_400_000)).toBe('2d ago')
+  })
+})
+
+describe('formatTimeLeft', () => {
+  it('labels past, blank, and invalid values', () => {
+    expect(formatTimeLeft(null)).toBeNull()
+    expect(formatTimeLeft(undefined)).toBeNull()
+    expect(formatTimeLeft('garbage')).toBeNull()
+    expect(formatTimeLeft(new Date(Date.now() - 1000).toISOString())).toBe('expired')
+  })
+
+  it('formats days, hours, and minutes', () => {
+    expect(formatTimeLeft(new Date(Date.now() + 26 * 3_600_000 + 30_000).toISOString())).toBe(
+      '1d 2h',
+    )
+    expect(formatTimeLeft(new Date(Date.now() + 95 * 60_000 + 30_000).toISOString())).toBe('1h 35m')
+    expect(formatTimeLeft(new Date(Date.now() + 5 * 60_000 + 30_000).toISOString())).toBe('5m')
   })
 })
 

@@ -1,10 +1,11 @@
-import { KeyRound, Copy } from 'lucide-react'
+import { KeyRound, Copy, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/Button'
+import { formatTimeLeft } from '../../lib/dates'
 import { watchSpaceJoin } from '../../lib/realtime'
 import { useSession } from '../../lib/session'
 import { isSupabaseConfigured } from '../../lib/supabase'
-import { createSpace, type SpaceRecord } from '../../lib/spaces'
+import { createSpace, rotateInviteCode, type SpaceRecord } from '../../lib/spaces'
 
 function formatCode(code: string): string {
   return `${code.slice(0, 3)} ${code.slice(3)}`
@@ -22,6 +23,7 @@ export function CreateSpacePage({ onPartnerJoined }: CreateSpacePageProps) {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [partnerJoined, setPartnerJoined] = useState(false)
+  const [rotating, setRotating] = useState(false)
 
   async function handleCreate() {
     setCreating(true)
@@ -32,6 +34,20 @@ export function CreateSpacePage({ onPartnerJoined }: CreateSpacePageProps) {
       setError(err instanceof Error ? err.message : 'Could not create the space. Please try again.')
     } finally {
       setCreating(false)
+    }
+  }
+
+  async function handleRotate() {
+    setRotating(true)
+    setError(null)
+    try {
+      const next = await rotateInviteCode()
+      setSpace(next)
+      setCopied(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not refresh the code. Please try again.')
+    } finally {
+      setRotating(false)
     }
   }
 
@@ -81,6 +97,8 @@ export function CreateSpacePage({ onPartnerJoined }: CreateSpacePageProps) {
     )
   }
 
+  const timeLeft = formatTimeLeft(space.invite_expires_at ?? null)
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-bold">Our space is ready 🎉</h1>
@@ -89,11 +107,25 @@ export function CreateSpacePage({ onPartnerJoined }: CreateSpacePageProps) {
         <p className="text-4xl font-bold tracking-[0.2em] text-ink">
           {formatCode(space.invite_code)}
         </p>
-        <p className="text-xs text-ink-soft">valid for 24 hours</p>
+        {timeLeft === 'expired' ? (
+          <p className="text-xs font-medium text-primary">expired — mint a fresh code below</p>
+        ) : (
+          <p className="text-xs text-ink-soft">expires in {timeLeft ?? '24 hours'}</p>
+        )}
       </div>
       <Button variant="soft" onClick={() => void handleCopy(space.invite_code)}>
         <Copy className="size-4" aria-hidden />
         {copied ? 'Copied!' : 'Copy code'}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        loading={rotating}
+        disabled={partnerJoined}
+        onClick={() => void handleRotate()}
+      >
+        <RefreshCw className="size-3.5" aria-hidden />
+        New code
       </Button>
       {partnerJoined ? (
         <p className="rounded-card bg-sage p-4 text-center text-sm font-semibold text-ink">

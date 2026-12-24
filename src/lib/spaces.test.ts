@@ -7,6 +7,7 @@ import {
   joinSpace,
   mapCreateError,
   mapJoinError,
+  rotateInviteCode,
   updateSpaceDates,
 } from './spaces'
 
@@ -166,6 +167,41 @@ describe('joinSpace', () => {
     })
     vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
     await expect(joinSpace('nope12')).rejects.toThrow(/expired|fresh/i)
+  })
+})
+
+describe('rotateInviteCode', () => {
+  const rotatedSpace = {
+    id: 'space-9',
+    name: 'Our Space',
+    invite_code: 'XYZ789',
+    invite_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    anniversary_date: null,
+    next_meetup_at: null,
+  }
+
+  it('calls the rpc with a fresh code and returns the space', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: rotatedSpace, error: null })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+
+    const space = await rotateInviteCode()
+
+    expect(space.invite_code).toBe('XYZ789')
+    expect(rpc).toHaveBeenCalledWith('rotate_invite_code', {
+      input_code: expect.stringMatching(/^[A-Z2-9]{6}$/),
+    })
+  })
+
+  it('retries invite code collisions', async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: null, error: { message: 'duplicate key', code: '23505' } })
+      .mockResolvedValueOnce({ data: rotatedSpace, error: null })
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as unknown as SupabaseClient)
+
+    await rotateInviteCode()
+
+    expect(rpc).toHaveBeenCalledTimes(2)
   })
 })
 

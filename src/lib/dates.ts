@@ -49,3 +49,17 @@ export function fromDateTimeLocalInput(value: string): string | null {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
+
+/** Compact remaining-time label for invite expiry ("1d 2h", "5m", "expired"). */
+export function formatTimeLeft(isoDate: string | null | undefined): string | null {
+  if (!isoDate) return null
+  const ms = new Date(isoDate).getTime() - Date.now()
+  if (Number.isNaN(ms)) return null
+  if (ms <= 0) return 'expired'
+  const minutes = Math.max(1, Math.floor(ms / 60_000))
+  const hours = Math.floor(minutes / 60)
+  const days = Math.floor(hours / 24)
+  if (days > 0) return `${days}d ${hours % 24}h`
+  if (hours > 0) return `${hours}h ${minutes % 60}m`
+  return `${minutes}m`
+}
