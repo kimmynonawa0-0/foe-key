@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -69,5 +70,24 @@ describe('RequireSpace', () => {
     })
     renderGate()
     expect(screen.getByText('home page')).toBeInTheDocument()
+  })
+
+  it('shows loading errors with a retry instead of redirecting', async () => {
+    const refresh = vi.fn()
+    vi.mocked(useSession).mockReturnValue({ user: fakeUser, loading: false })
+    vi.mocked(useMySpace).mockReturnValue({
+      space: null,
+      loading: false,
+      error: 'Could not find a relationship between space_members and profiles',
+      refresh,
+    })
+    renderGate()
+
+    expect(screen.getByText(/couldn't load your space/i)).toBeInTheDocument()
+    expect(screen.getByText(/relationship between space_members and profiles/i)).toBeInTheDocument()
+    expect(screen.queryByText('pairing page')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(refresh).toHaveBeenCalledOnce()
   })
 })
