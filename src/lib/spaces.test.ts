@@ -29,6 +29,7 @@ function makeClient(tables: Record<string, QueryResult[]>) {
     const chain: Record<string, unknown> = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(),
       limit: vi.fn().mockReturnThis(),
       insert: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn(() => result),
@@ -55,25 +56,23 @@ describe('fetchMySpace', () => {
       makeClient({
         space_members: [
           { data: { space_id: 'space-1' }, error: null },
-          {
-            data: [
-              { user_id: 'user-1', profiles: { display_name: 'Mika', avatar_emoji: '🐱' } },
-              { user_id: 'user-2', profiles: null },
-            ],
-            error: null,
-          },
+          { data: [{ user_id: 'user-1' }, { user_id: 'user-2' }], error: null },
         ],
         spaces: [
           {
             data: {
               id: 'space-1',
               name: 'Our Space',
-              invite_code: 'AB12CD',
+              invite_code: 'AB3CDK',
               anniversary_date: null,
               next_meetup_at: null,
             },
             error: null,
           },
+        ],
+        // Only one profile row comes back — the other member falls back.
+        profiles: [
+          { data: [{ id: 'user-1', display_name: 'Mika', avatar_emoji: '🐱' }], error: null },
         ],
       }),
     )
@@ -86,7 +85,32 @@ describe('fetchMySpace', () => {
       display_name: 'Mika',
       avatar_emoji: '🐱',
     })
-    expect(mySpace?.members[1]?.avatar_emoji).toBe('💌')
+    expect(mySpace?.members[1]).toEqual({ user_id: 'user-2', display_name: '', avatar_emoji: '💌' })
+  })
+
+  it('surfaces profile query errors', async () => {
+    vi.mocked(getSupabase).mockReturnValue(
+      makeClient({
+        space_members: [
+          { data: { space_id: 'space-1' }, error: null },
+          { data: [{ user_id: 'user-1' }], error: null },
+        ],
+        spaces: [
+          {
+            data: {
+              id: 'space-1',
+              name: 'Our Space',
+              invite_code: 'AB3CDK',
+              anniversary_date: null,
+              next_meetup_at: null,
+            },
+            error: null,
+          },
+        ],
+        profiles: [{ data: null, error: { message: 'profiles boom' } }],
+      }),
+    )
+    await expect(fetchMySpace(user)).rejects.toThrow('profiles boom')
   })
 
   it('surfaces query errors', async () => {

@@ -50,22 +50,36 @@ export async function fetchMySpace(user: User): Promise<MySpace | null> {
   const space = spaceResult.data as SpaceRecord | null
   if (!space) return null
 
+  // space_members.user_id references auth.users (not public.profiles), so an
+  // embedded profiles(...) select cannot resolve — PostgREST answers PGRST200.
+  // Load the member ids and their profiles with two plain queries instead.
   const membersResult = await supabase
     .from('space_members')
-    .select('user_id, profiles(display_name, avatar_emoji)')
+    .select('user_id')
     .eq('space_id', space.id)
 
   if (membersResult.error) throw new Error(membersResult.error.message)
+  const memberRows = (membersResult.data ?? []) as { user_id: string }[]
+  const userIds = memberRows.map((row) => row.user_id)
+  if (userIds.length === 0) return { space, members: [] }
 
-  const memberRows = (membersResult.data ?? []) as unknown as {
-    user_id: string
-    profiles: { display_name: string; avatar_emoji: string } | null
+  const profilesResult = await supabase
+    .from('profiles')
+    .select('id, display_name, avatar_emoji')
+    .in('id', userIds)
+
+  if (profilesResult.error) throw new Error(profilesResult.error.message)
+  const profileRows = (profilesResult.data ?? []) as {
+    id: string
+    display_name: string
+    avatar_emoji: string
   }[]
+  const profileById = new Map(profileRows.map((row) => [row.id, row]))
 
-  const members: SpaceMemberRecord[] = memberRows.map((row) => ({
-    user_id: row.user_id,
-    display_name: row.profiles?.display_name ?? '',
-    avatar_emoji: row.profiles?.avatar_emoji ?? '💌',
+  const members: SpaceMemberRecord[] = userIds.map((userId) => ({
+    user_id: userId,
+    display_name: profileById.get(userId)?.display_name ?? '',
+    avatar_emoji: profileById.get(userId)?.avatar_emoji ?? '💌',
   }))
 
   return { space, members }
